@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brillmont & Meralie Wedding RSVP</title>
+<style>
+    body {
+        font-family: 'Georgia', serif;
+        background-color: #f5f1e6;
+        color: #5a4634;
+        text-align: center;
+        padding: 20px;
+    }
+    h1 {
+        font-size: 2.5em;
+        margin-bottom: 0;
+    }
+    h2 {
+        font-weight: normal;
+        margin-top: 5px;
+        color: #7a6651;
+    }
+    form {
+        background-color: #fffaf2;
+        padding: 20px;
+        border-radius: 10px;
+        max-width: 400px;
+        margin: 20px auto;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    input, select, textarea, button {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+        border: 1px solid #d9c9b0;
+        border-radius: 5px;
+        font-family: inherit;
+    }
+    button {
+        background-color: #cbb693;
+        color: white;
+        font-size: 1em;
+        cursor: pointer;
+        border: none;
+    }
+    button:hover {
+        background-color: #b19e7b;
+    }
+    footer {
+        margin-top: 30px;
+        font-size: 0.9em;
+        color: #7a6651;
+    }
+    /* Admin table */
+    table {
+        width: 90%;
+        margin: 20px auto;
+        border-collapse: collapse;
+        background: #fffaf2;
+    }
+    th, td {
+        border: 1px solid #d9c9b0;
+        padding: 8px;
+        text-align: left;
+    }
+    th {
+        background-color: #cbb693;
+        color: white;
+    }
+</style>
+</head>
+<body>
+
+<h1>Brillmont & Meralie</h1>
+<h2>Wedding RSVP – December 20, 2025</h2>
+
+<form id="rsvpForm">
+    <input type="text" id="name" placeholder="Your Name" required>
+    <select id="attendance" required>
+        <option value="">Will you attend?</option>
+        <option value="Yes">Yes, I’ll be there</option>
+        <option value="No">Sorry, I can’t make it</option>
+    </select>
+    <textarea id="message" placeholder="Leave us a message (optional)"></textarea>
+    <button type="submit">Submit RSVP</button>
+</form>
+
+<p>
+    <a href="#" id="adminLink" style="color:#7a6651;font-size:0.9em;">Admin Login</a>
+</p>
+
+<footer>We can’t wait to celebrate with you! 💍</footer>
+
+<!-- Admin section (hidden until login) -->
+<div id="adminSection" style="display:none;">
+    <h2>Guest List</h2>
+    <table id="guestTable">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Attendance</th>
+                <th>Message</th>
+                <th>Submitted On</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+const ADMIN_PASSWORD = "Moi123"; // Change password here
+document.getElementById("rsvpForm").addEventListener("submit", function(e) {
+   e.preventDefault();
+   let name = document.getElementById("name").value.trim();
+   let attendance = document.getElementById("attendance").value;
+   let message = document.getElementById("message").value.trim();
+   if (!name || !attendance) {
+       alert("Please fill out your name and attendance choice.");
+       return;
+   }
+   let stored = JSON.parse(localStorage.getItem("weddingRSVPs") || "[]");
+   // Remove previous entry with the same name (if exists)
+   stored = stored.filter(entry => entry.name.toLowerCase() !== name.toLowerCase());
+   // Add new entry with timestamp
+   let newEntry = {
+       name,
+       attendance,
+       message,
+       date: new Date().toLocaleString()
+   };
+   stored.push(newEntry);
+   localStorage.setItem("weddingRSVPs", JSON.stringify(stored));
+   // Send to Google Apps Script
+   fetch("https://script.google.com/macros/s/AKfycby_R2RIADnqLWpqdYXGVcT8KYvp2IrPu4X8IHw6Dbk9m380ont8m4bB5kVmHxFvGlGW_A/exec", {
+       method: "POST",
+       mode: "no-cors",
+       headers: { "Content-Type": "application/json" },
+       body: JSON.stringify(newEntry)
+   })
+   .then(() => {
+       alert("Thank you for your RSVP!");
+       document.getElementById("rsvpForm").reset();
+   })
+   .catch(err => {
+       console.error("Error submitting RSVP", err);
+       alert("There was an error submitting your RSVP.");
+   });
+});
+// Admin login
+document.getElementById("adminLink").addEventListener("click", function(e) {
+   e.preventDefault();
+   let pass = prompt("Enter admin password:");
+   if(pass === ADMIN_PASSWORD){
+       document.getElementById("adminSection").style.display = "block";
+       loadGuestList();
+   } else {
+       alert("Incorrect password.");
+   }
+});
+function loadGuestList(){
+   let stored = JSON.parse(localStorage.getItem("weddingRSVPs") || "[]");
+   let tbody = document.querySelector("#guestTable tbody");
+   tbody.innerHTML = "";
+   // Sort by submission date (latest first)
+   stored.sort((a,b) => new Date(b.date) - new Date(a.date));
+   stored.forEach(entry => {
+       let row = `<tr>
+<td>${entry.name}</td>
+<td>${entry.attendance}</td>
+<td>${entry.message || ""}</td>
+<td>${entry.date}</td>
+</tr>`;
+       tbody.innerHTML += row;
+   });
+}
+</script>
+</body>
+</html>
